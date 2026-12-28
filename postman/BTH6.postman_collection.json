@@ -1,0 +1,237 @@
+{
+  "info": {
+    "name": "BTH6 - Quy trinh ban hang SOA",
+    "description": "Collection kiem thu quy trinh mua hang, thanh toan/van chuyen, tao bao cao va thong ke ban hang qua 4 service (3000, 3001, 3002, 3003).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "authUrl", "value": "http://localhost:3000" },
+    { "key": "productUrl", "value": "http://localhost:3001" },
+    { "key": "orderUrl", "value": "http://localhost:3002" },
+    { "key": "reportUrl", "value": "http://localhost:3003" },
+    { "key": "token", "value": "" },
+    { "key": "product_id", "value": "1" },
+    { "key": "order_id", "value": "1" },
+    { "key": "order_report_id", "value": "1" },
+    { "key": "product_report_id", "value": "1" }
+  ],
+  "item": [
+    {
+      "name": "1. Dang nhap lay Token (Auth :3000)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json.token) { pm.collectionVariables.set('token', json.token); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userName\": \"admin\",\n  \"password\": \"e10adc3949ba59abbe56e057f20f883e\"\n}"
+        },
+        "url": "{{authUrl}}/"
+      }
+    },
+    {
+      "name": "2a. Lay danh sach san pham (Product :3001)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{productUrl}}/products"
+      }
+    },
+    {
+      "name": "2b. Tao san pham mau (Product :3001)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json.id) { pm.collectionVariables.set('product_id', json.id); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Ban phim co\",\n  \"description\": \"Ban phim co USB\",\n  \"price\": 500000,\n  \"quantity\": 20\n}"
+        },
+        "url": "{{productUrl}}/products"
+      }
+    },
+    {
+      "name": "3a. Tao don hang (Order :3002)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json.id) { pm.collectionVariables.set('order_id', json.id); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer_name\": \"Nguyen Van A\",\n  \"customer_email\": \"a@example.com\",\n  \"items\": [\n    { \"product_id\": {{product_id}}, \"quantity\": 2 }\n  ]\n}"
+        },
+        "url": "{{orderUrl}}/orders"
+      }
+    },
+    {
+      "name": "3b. Them san pham vao don hang (Order :3002)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"order_id\": {{order_id}},\n  \"product_id\": {{product_id}},\n  \"quantity\": 1\n}"
+        },
+        "url": "{{orderUrl}}/order_items"
+      }
+    },
+    {
+      "name": "3c. Cap nhat ton kho san pham (Product :3001)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"quantity\": 17\n}"
+        },
+        "url": "{{productUrl}}/products/{{product_id}}"
+      }
+    },
+    {
+      "name": "4. Hoan tat don hang sau thanh toan/van chuyen (Order :3002)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"completed\"\n}"
+        },
+        "url": "{{orderUrl}}/orders/{{order_id}}"
+      }
+    },
+    {
+      "name": "5a. Tao bao cao don hang (Report :3003)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json.id) { pm.collectionVariables.set('order_report_id', json.id); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"order_id\": {{order_id}},\n  \"costs\": [\n    { \"product_id\": {{product_id}}, \"unit_cost\": 350000 }\n  ]\n}"
+        },
+        "url": "{{reportUrl}}/reports/orders"
+      }
+    },
+    {
+      "name": "5b. Tao bao cao san pham (Report :3003)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const json = pm.response.json();",
+              "if (json.id) { pm.collectionVariables.set('product_report_id', json.id); }"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"order_report_id\": {{order_report_id}},\n  \"product_id\": {{product_id}},\n  \"costs\": [\n    { \"product_id\": {{product_id}}, \"unit_cost\": 350000 }\n  ]\n}"
+        },
+        "url": "{{reportUrl}}/reports/products"
+      }
+    },
+    {
+      "name": "6a. Thong ke bao cao don hang (GET /reports/orders)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{reportUrl}}/reports/orders"
+      }
+    },
+    {
+      "name": "6b. Chi tiet bao cao don hang (GET /reports/orders/:id)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{reportUrl}}/reports/orders/{{order_report_id}}"
+      }
+    },
+    {
+      "name": "6c. Thong ke bao cao san pham (GET /reports/products)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{reportUrl}}/reports/products"
+      }
+    },
+    {
+      "name": "6d. Chi tiet bao cao san pham (GET /reports/products/:id)",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{reportUrl}}/reports/products/{{product_report_id}}"
+      }
+    }
+  ]
+}

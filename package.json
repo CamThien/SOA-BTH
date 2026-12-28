@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node scripts/integration.cjs",
     "start": "node server.js",
+    "client": "node client-server.js",
     "db:setup": "node setup-databases.cjs"
   },
   "keywords": [],
