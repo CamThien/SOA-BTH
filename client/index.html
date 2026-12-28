@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ thống Bán hàng SOA — Bài thực hành 6</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">SOA</div>
+      <div>
+        <h1>Hệ thống Bán hàng SOA</h1>
+        <p class="subtitle">Bài thực hành 6 — Kết nối quy trình &amp; kiểm thử dịch vụ</p>
+      </div>
+    </div>
+
+    <div class="status-group">
+      <div class="service-pills" id="servicePills">
+        <span class="pill" data-service="auth">Auth :3000</span>
+        <span class="pill" data-service="product">Product :3001</span>
+        <span class="pill" data-service="order">Order :3002</span>
+        <span class="pill" data-service="report">Report :3003</span>
+      </div>
+      <div class="auth-status" id="authStatus">
+        <span id="userLabel">Chưa đăng nhập</span>
+        <button id="logoutBtn" class="btn btn-ghost btn-sm hidden" type="button">Đăng xuất</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Login View -->
+    <section id="loginSection" class="card login-card">
+      <h2>1. Đăng nhập hệ thống (Auth Service :3000)</h2>
+      <p class="muted">
+        Tất cả API Sản phẩm, Đơn hàng và Báo cáo yêu cầu JWT Bearer Token từ Auth Service.
+        Mật khẩu sẽ được băm MD5 tự động ở phía Client trước khi gửi lên <code>POST /</code>.
+      </p>
+      <form id="loginForm" class="form-grid">
+        <label>
+          Tên đăng nhập
+          <input type="text" id="usernameInput" value="admin" required />
+        </label>
+        <label>
+          Mật khẩu
+          <input type="password" id="passwordInput" value="123456" required />
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Đăng nhập &amp; Lấy Token</button>
+        </div>
+      </form>
+      <div id="loginError" class="alert alert-error hidden"></div>
+    </section>
+
+    <!-- Main App View -->
+    <section id="appSection" class="hidden">
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="shop" type="button">1. Chọn sản phẩm &amp; Đặt hàng</button>
+        <button class="tab" data-tab="orders" type="button">2. Đơn hàng &amp; Thanh toán</button>
+        <button class="tab" data-tab="create-report" type="button">3. Tạo báo cáo</button>
+        <button class="tab" data-tab="stats" type="button">4. Thống kê bán hàng</button>
+      </nav>
+
+      <div id="toastArea"></div>
+
+      <!-- TAB 1: PRODUCTS & CART -->
+      <div id="tab-shop" class="tab-panel active">
+        <div class="grid-2col">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Danh sách sản phẩm</h2>
+                <p class="muted"><code>GET localhost:3001/products</code></p>
+              </div>
+              <div class="btn-row">
+                <button id="refreshProductsBtn" class="btn btn-ghost btn-sm" type="button">Tải lại</button>
+                <button id="toggleNewProductBtn" class="btn btn-secondary btn-sm" type="button">+ Thêm sản phẩm</button>
+              </div>
+            </div>
+
+            <form id="newProductForm" class="subcard hidden">
+              <h3>Thêm sản phẩm mới (<code>POST /products</code>)</h3>
+              <div class="form-row-2">
+                <label>Tên sản phẩm <input type="text" id="npName" placeholder="VD: Bàn phím cơ" required /></label>
+                <label>Mô tả <input type="text" id="npDesc" placeholder="VD: Switch Brown" /></label>
+                <label>Giá bán (VNĐ) <input type="number" id="npPrice" min="0" step="1000" value="350000" required /></label>
+                <label>Số lượng tồn <input type="number" id="npQty" min="1" step="1" value="20" required /></label>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-sm">Lưu sản phẩm</button>
+              </div>
+            </form>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Sản phẩm</th>
+                    <th>Đơn giá</th>
+                    <th>Tồn kho</th>
+                    <th>Chọn mua</th>
+                  </tr>
+                </thead>
+                <tbody id="productsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Giỏ hàng &amp; Tạo đơn</h2>
+                <p class="muted"><code>POST :3002/orders</code> + <code>PUT :3001/products/:id</code></p>
+              </div>
+              <button id="clearCartBtn" class="btn btn-ghost btn-sm" type="button">Xóa giỏ</button>
+            </div>
+
+            <div id="cartEmpty" class="empty-state">Chưa có sản phẩm nào trong giỏ hàng.</div>
+            <div id="cartContent" class="hidden">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Sản phẩm</th>
+                      <th>Đơn giá</th>
+                      <th>SL</th>
+                      <th>Thành tiền</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="cartTableBody"></tbody>
+                </table>
+              </div>
+
+              <div class="total-bar">
+                <span>Tổng tiền tạm tính:</span>
+                <strong id="cartTotal">0 ₫</strong>
+              </div>
+
+              <form id="checkoutForm" class="form-grid">
+                <label>
+                  Tên khách hàng (<code>customer_name</code>)
+                  <input type="text" id="custName" value="Nguyễn Văn A" required />
+                </label>
+                <label>
+                  Email khách hàng (<code>customer_email</code>)
+                  <input type="email" id="custEmail" value="nguyenvana@example.com" required />
+                </label>
+                <button type="submit" class="btn btn-primary">Đặt hàng &amp; Trừ tồn kho</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: ORDERS & PAYMENT/SHIPPING -->
+      <div id="tab-orders" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Quản lý đơn hàng &amp; Cập nhật trạng thái</h2>
+              <p class="muted">
+                <code>GET :3002/orders</code> · <code>POST :3002/order_items</code> · <code>PUT :3002/orders/:id</code>
+              </p>
+            </div>
+            <button id="refreshOrdersBtn" class="btn btn-ghost btn-sm" type="button">Tải lại</button>
+          </div>
+
+          <div class="grid-2col">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Mã ĐH</th>
+                    <th>Khách hàng</th>
+                    <th>Tổng tiền</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="ordersTableBody"></tbody>
+              </table>
+            </div>
+
+            <div class="subcard" id="orderDetailPanel">
+              <h3>Chi tiết đơn hàng</h3>
+              <p class="muted">Chọn một đơn hàng ở bảng bên trái để xem chi tiết, thêm sản phẩm (<code>POST /order_items</code>) hoặc xác nhận thanh toán/vận chuyển.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: CREATE REPORTS -->
+      <div id="tab-create-report" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Tạo báo cáo đơn hàng &amp; sản phẩm</h2>
+              <p class="muted">
+                Chỉ đơn ở trạng thái <code>completed</code> mới được tạo báo cáo.
+                <code>POST :3003/reports/orders</code> · <code>POST :3003/reports/products</code>
+              </p>
+            </div>
+            <button id="refreshReportOrdersBtn" class="btn btn-ghost btn-sm" type="button">Tải lại đơn completed</button>
+          </div>
+
+          <div class="form-grid">
+            <label>
+              Chọn đơn hàng đã hoàn tất (<code>completed</code>)
+              <select id="reportOrderSelect"></select>
+            </label>
+          </div>
+
+          <div id="reportOrderDetail" class="hidden">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Product ID</th>
+                    <th>Tên sản phẩm</th>
+                    <th>SL bán (<code>total_sold</code>)</th>
+                    <th>Giá bán (<code>unit_price</code>)</th>
+                    <th>Doanh thu (<code>revenue</code>)</th>
+                    <th>Giá gốc / ĐV (<code>unit_cost</code>)</th>
+                    <th>Chi phí (<code>cost</code>)</th>
+                    <th>Lợi nhuận (<code>profit</code>)</th>
+                  </tr>
+                </thead>
+                <tbody id="reportItemsBody"></tbody>
+              </table>
+            </div>
+
+            <div class="summary-strip" id="reportPreviewSummary"></div>
+
+            <div class="form-actions">
+              <button id="createReportsBtn" class="btn btn-primary" type="button">
+                Tạo Báo cáo Đơn hàng &amp; Báo cáo Sản phẩm
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: SALES STATISTICS -->
+      <div id="tab-stats" class="tab-panel">
+        <div class="kpi-grid" id="statsKpis"></div>
+
+        <div class="grid-2col">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Báo cáo Đơn hàng</h2>
+                <p class="muted"><code>GET :3003/reports/orders</code> &amp; <code>/reports/orders/:id</code></p>
+              </div>
+              <div class="btn-row">
+                <input type="number" id="searchOrderReportId" class="input-sm" placeholder="Tìm theo ID..." min="1" />
+                <button id="findOrderReportBtn" class="btn btn-secondary btn-sm" type="button">Tìm</button>
+                <button id="refreshStatsBtn" class="btn btn-ghost btn-sm" type="button">Tất cả</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Report ID</th>
+                    <th>Order ID</th>
+                    <th>Doanh thu</th>
+                    <th>Chi phí</th>
+                    <th>Lợi nhuận</th>
+                  </tr>
+                </thead>
+                <tbody id="orderReportsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Báo cáo Sản phẩm</h2>
+                <p class="muted"><code>GET :3003/reports/products</code> &amp; <code>/reports/products/:id</code></p>
+              </div>
+              <div class="btn-row">
+                <input type="number" id="searchProductReportId" class="input-sm" placeholder="Tìm theo ID..." min="1" />
+                <button id="findProductReportBtn" class="btn btn-secondary btn-sm" type="button">Tìm</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Order Rep</th>
+                    <th>Sản phẩm</th>
+                    <th>Đã bán</th>
+                    <th>Tồn hiện tại</th>
+                    <th>Doanh thu</th>
+                    <th>Lợi nhuận</th>
+                  </tr>
+                </thead>
+                <tbody id="productReportsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- API ACTIVITY LOG -->
+      <section class="card log-card">
+        <div class="card-header">
+          <div>
+            <h3>Nhật ký gọi API (Live Inspector)</h3>
+            <p class="muted">Theo dõi trực tiếp các request/response giữa Client và 4 SOA Services</p>
+          </div>
+          <button id="clearLogBtn" class="btn btn-ghost btn-sm" type="button">Xóa log</button>
+        </div>
+        <div id="apiLogList" class="api-log-list"></div>
+      </section>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
